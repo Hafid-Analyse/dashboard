@@ -81,7 +81,7 @@ function prepareData(p) {
   const pending = (p.shipments || []).filter(r => r.s).map(r => {
     const cl = clientByCode[r.c];
     return {
-      status: r.s, code: r.c, name: r.n || (cl ? cl.name : ''), colis: r.k || 0,
+      status: r.s, code: r.c, name: r.n || (cl ? cl.name : ''), colis: r.k || 0, colisText: r.kt || '', ville: r.v || (cl ? cl.ville : ''),
       region: r.r || regOf(r.c) || 'غير محدد', wilaya: r.w || '', transport: r.t || '',
       call: r.p || '', remark: r.m || '', row: r.i || 0
     };

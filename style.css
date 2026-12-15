@@ -548,3 +548,30 @@ details summary { cursor: pointer; color: var(--text-muted); }
 .dq-table th, .dq-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 .dq-table td:nth-child(3) { white-space: normal; }
 .dq-item .table-wrap { max-height: 320px; overflow: auto; }
+
+  /* 🏭 الديبو — بطاقات تنقلب */
+  .pend-title { margin: 14px 0 8px; font-size: 15px; color: var(--text-muted); }
+  .pend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .pend-card { perspective: 800px; height: 112px; cursor: pointer; outline: none; }
+  .pc-inner { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .pend-card.flipped .pc-inner { transform: rotateY(180deg); }
+  .pc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 14px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(0,0,0,.06); display: flex; flex-direction: column; overflow: hidden; }
+  .pc-front { justify-content: space-between; border-top: 4px solid #7b4dff; }
+  .pend-card.prep .pc-front { border-top-color: #ffc107; }
+  .pc-name { font-weight: 700; font-size: 14px; line-height: 1.35; }
+  .pc-badge { align-self: flex-start; font-size: 20px; font-weight: 800; color: #7b4dff; }
+  .pend-card.prep .pc-badge { color: #c79100; font-size: 18px; }
+  .pc-back { transform: rotateY(180deg); font-size: 12.5px; gap: 3px; }
+  .pc-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-foot { margin-top: auto; display: flex; justify-content: space-between; color: var(--text-muted); font-size: 12px; }
+  .pc-open { color: var(--primary); font-weight: 700; cursor: pointer; }
+  .depot-brief { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; width: 100%; margin: 12px 0;
+    padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+    color: inherit; font: inherit; text-align: start; cursor: pointer; border-inline-start: 5px solid #7b4dff; }
+  .db-icon { font-size: 22px; }
+  .db-main { flex: 1 1 200px; }
+  .db-regs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .db-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); }
+  .db-go { color: var(--primary); font-weight: 700; font-size: 13px; }

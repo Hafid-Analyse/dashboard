@@ -257,6 +257,7 @@ function renderOverview() {
     heroCard('🚚', '#7b4dff', 'الشحنات هذا الشهر', fmtNum(shipsThis.length), changeHtml(shipsThis.length, shipsLast.length, dd), showTarget ? tg.shipments : 0, shipsThis.length) +
     heroCard('💸', '#ffc107', 'إجمالي الديون (CREANCE)', fmtNum(debtScope) + ' دج', '<div class="kpi-sub flat">' + fmtNum(debtors) + ' زبون مدين — كما في عمود CREANCE</div>', 0, 0) +
     '</div>';
+  html += pendingBriefHtml();
 
   // 5) مؤشرات ثانوية مصغّرة
   html += '<div class="mini-strip">' +
@@ -321,6 +322,8 @@ function renderOverview() {
     OV_SORT = { key: h.dataset.k, dir: OV_SORT.key === h.dataset.k ? -OV_SORT.dir : -1 };
     renderCurrent();
   }));
+  const db = $('depotBrief');
+  if (db) db.addEventListener('click', () => { navigateTo('shipments'); const d = $('depotSection'); if (d) d.scrollIntoView(); });
   const clr = $('clearRegions'); if (clr) clr.addEventListener('click', () => { S.regions.clear(); refreshAll(); });
   $('tgSave').addEventListener('click', () => {
     setTargets({ revenue: +$('tgRev').value || 0, shipments: +$('tgShip').value || 0 });
@@ -363,6 +366,7 @@ function renderShipments() {
     chartBox('shHeat', Math.max(180, heat.regs.length * 36 + 40), '🔥 الشحنات: منطقة × شهر <span class="hint-text">(اضغط على خلية)</span>'));
   $('content-shipments').innerHTML = html;
   bindClientLinks($('content-shipments'));
+  bindPendingCards($('content-shipments'));
 
   mount('shTrend', trendOption(yms.map(ymLabel), [{ name: 'شحنات', color: '#7b4dff', data: yms.map(y => tm[y] ? tm[y].n : 0) }]), null, trendClickHandler(yms));
   if (pct !== null) mount('shConf', trendOption(yms.map(ymLabel), [{ name: 'نسبة التأكيد', color: '#ffc107', data: confSeries }], { pct: true, yMax: 100, fmt: v => v + '%' }));
@@ -372,29 +376,51 @@ function renderShipments() {
   mount('shHeat', heatmapOption(heat.regs, heat.yms.map(ymLabel), heat.matrix, heat.max, fmtNum, S.regions), heatClickHandler(heat));
 }
 
-/** 🏭 الديبو: شحنات بلا تاريخ في GLOBAL — محضّرة تنتظر الإرسال / قيد التحضير (حسب فلتر المنطقة فقط) */
-function pendingHtml() {
+/** 🏭 الديبو: شحنات بلا تاريخ في GLOBAL (حسب فلتر المنطقة فقط) */
+function pendingScope() {
   const all = (DATA.pending || []).filter(r => !S.regions.size || S.regions.has(r.region));
-  if (!all.length) return '';
   const depot = all.filter(r => r.status === 'depot'), prep = all.filter(r => r.status === 'prep');
-  const byReg = {};
-  all.forEach(r => { byReg[r.region] = (byReg[r.region] || 0) + 1; });
-  const regs = Object.keys(byReg).sort((a, b) => byReg[b] - byReg[a])
-    .map(r => esc(r) + ' <b>' + byReg[r] + '</b>').join(' · ');
-  const item = r => {
-    const sub = [r.region, r.wilaya, r.transport].filter(Boolean).join(' · ') + (r.row ? ' · سطر ' + r.row : '');
-    const val = r.status === 'depot' ? fmtNum(r.colis) + ' طرد' : '⏳';
-    return '<button class="ranked-item' + (r.code ? ' clickable" data-client="' + esc(r.code) : '') + '"><span class="rank-name">' +
-      esc(r.name || r.code || '—') + ' <span class="rank-sub">' + esc(sub) + '</span></span><span class="rank-value">' + val + '</span></button>';
+  return { all, depot, prep, colis: depot.reduce((t, r) => t + r.colis, 0) };
+}
+function pendingHtml() {
+  const P = pendingScope();
+  if (!P.all.length) return '';
+  const card = r => {
+    const badge = r.status === 'depot' ? esc(r.colisText || (fmtNum(r.colis) + ' طرد')) : '⏳';
+    const line = (ic, v) => v ? '<div class="pc-line">' + ic + ' ' + esc(v) + '</div>' : '';
+    return '<div class="pend-card ' + r.status + '" tabindex="0"><div class="pc-inner">' +
+      '<div class="pc-face pc-front"><div class="pc-name">' + esc(r.name || r.code || '—') + '</div><div class="pc-badge">' + badge + '</div></div>' +
+      '<div class="pc-face pc-back">' +
+        line('📍', [r.region, r.wilaya].filter(Boolean).join(' · ')) +
+        line('🏙️', r.ville) + line('🚚', r.transport) + line('📝', r.remark) +
+        '<div class="pc-foot">' + (r.row ? 'سطر ' + r.row : '') +
+        (r.code ? ' <span class="pc-open" data-client="' + esc(r.code) + '">بطاقة الزبون ←</span>' : '') + '</div>' +
+      '</div></div></div>';
   };
-  const box = (title, rows, empty) => '<div class="action-card"><h4>' + title + ' <span class="rank-sub">(' + rows.length + ')</span></h4>' +
-    (rows.length ? '<div class="ranked-list">' + rows.map(item).join('') + '</div>' : '<p class="muted">' + empty + '</p>') + '</div>';
-  const kDepot = depot.reduce((t, r) => t + r.colis, 0);
-  return '<h3 class="section-title">🏭 في الديبو الآن <span class="hint-text">(لم تُرسل بعد — خارج إحصاءات الفترة)</span></h3>' +
-    statRow([{ label: '📦 محضّرة تنتظر الإرسال', value: fmtNum(depot.length) }, { label: 'طرودها', value: fmtNum(kDepot) },
-      { label: '🛠️ قيد التحضير', value: fmtNum(prep.length) }]) +
-    '<p class="muted">' + regs + '</p>' +
-    grid2(box('📦 محضّرة تنتظر الإرسال', depot, 'لا شيء في الديبو'), box('🛠️ قيد التحضير', prep, 'لا شيء قيد التحضير'));
+  const group = (title, rows) => rows.length
+    ? '<h4 class="pend-title">' + title + '</h4><div class="pend-grid">' + rows.map(card).join('') + '</div>' : '';
+  return '<section id="depotSection"><h3 class="section-title">🏭 في الديبو الآن <span class="hint-text">(اضغط على بطاقة لقلبها — خارج إحصاءات الفترة)</span></h3>' +
+    group('📦 محضّرة تنتظر الإرسال · ' + P.depot.length + ' شحنة', P.depot) +
+    group('🛠️ قيد التحضير · ' + P.prep.length, P.prep) + '</section>';
+}
+/** شريط مختصر في النظرة العامة */
+function pendingBriefHtml() {
+  const P = pendingScope();
+  if (!P.all.length) return '';
+  const byReg = {};
+  P.all.forEach(r => { byReg[r.region] = (byReg[r.region] || 0) + 1; });
+  const regs = Object.keys(byReg).sort((a, b) => byReg[b] - byReg[a]).slice(0, 3)
+    .map(r => '<span class="db-chip">' + esc(r) + ' ' + byReg[r] + '</span>').join('');
+  return '<button class="depot-brief" id="depotBrief"><span class="db-icon">🏭</span>' +
+    '<span class="db-main"><b>' + P.depot.length + '</b> محضّرة في الديبو' + (P.colis ? ' (' + fmtNum(P.colis) + ' طرد)' : '') +
+    ' · <b>' + P.prep.length + '</b> قيد التحضير</span><span class="db-regs">' + regs + '</span><span class="db-go">عرض ←</span></button>';
+}
+function bindPendingCards(root) {
+  root.querySelectorAll('.pend-card').forEach(el => {
+    const flip = () => el.classList.toggle('flipped');
+    el.addEventListener('click', e => { if (!e.target.closest('[data-client]')) flip(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  });
 }
 
 // ============================================================
