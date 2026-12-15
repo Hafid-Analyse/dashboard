@@ -92,7 +92,7 @@ function renderClientDetail(code) {
   let html = '<button id="backBtn" class="back-btn">→ رجوع</button><div class="client-card">';
   html += '<h2 class="client-name">' + esc(c.name) + '</h2>';
   html += '<div class="client-meta">' + esc([c.wilaya, c.ville, c.region].filter(Boolean).join(' · ')) + '</div>';
-  if (c.tel) html += '<a class="client-tel" href="tel:' + esc(c.tel) + '">📞 ' + esc(c.tel) + '</a>';
+  phoneList(c.tel).forEach(num => { html += '<a class="client-tel" href="tel:' + esc(num) + '">📞 ' + esc(num) + '</a>'; });
   html += statRow([
     { label: 'الشحنات', value: fmtNum(ships.length) },
     { label: 'الكوليات', value: fmtNum(ships.reduce((a, r) => a + r.colis, 0)) },

@@ -37,6 +37,18 @@ function parseISO(s) {
   if (!m) return null;
   return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
 }
+/**
+ * خانة الهاتف ← قائمة أرقام صالحة للاتصال (زر لكل رقم):
+ * "(   )656-88-03-57 / (   )667-34-95-56" ← ["0656880357", "0667349556"]، "(213)556…" ← "0556…"، و"(bakir)" تُحذف.
+ */
+function phoneList(raw) {
+  return String(raw || '').split(/[\/,;]/).map(part => {
+    let d = part.replace(/\([^)]*[A-Za-z\u0600-\u06FF][^)]*\)/g, '').replace(/\D/g, '');
+    if (d.indexOf('213') === 0 && d.length === 12) d = '0' + d.slice(3);
+    if (d.length === 9) d = '0' + d;
+    return d.length >= 9 ? d : '';
+  }).filter((d, i, all) => d && all.indexOf(d) === i);
+}
 function ymOf(d) { return d ? d.getFullYear() * 12 + d.getMonth() : -1; }
 function ymLabel(ym) { return MONTH_NAMES[ym % 12] + ' ' + Math.floor(ym / 12); }
 function daysBetween(a, b) { return Math.floor((a - b) / 86400000); }
