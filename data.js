@@ -77,7 +77,16 @@ function prepareData(p) {
 
   // أسطر GLOBAL الفارغة المجهّزة مسبقاً بالصيغ (بلا زبون ولا طرود ولا ناقل ولا تأكيد ولا ملاحظة) ليست شحنات
   const isRealShipment = r => !!(r.c || r.k || r.t || r.p || r.m);
-  const ships = (p.shipments || []).filter(isRealShipment).map(r => {
+  // شحنات لم تُرسل بعد (بلا تاريخ في GLOBAL): depot = محضّرة في الديبو، prep = قيد التحضير — لا تدخل في الإحصاءات
+  const pending = (p.shipments || []).filter(r => r.s).map(r => {
+    const cl = clientByCode[r.c];
+    return {
+      status: r.s, code: r.c, name: r.n || (cl ? cl.name : ''), colis: r.k || 0,
+      region: r.r || regOf(r.c) || 'غير محدد', wilaya: r.w || '', transport: r.t || '',
+      call: r.p || '', remark: r.m || '', row: r.i || 0
+    };
+  });
+  const ships = (p.shipments || []).filter(r => !r.s && isRealShipment(r)).map(r => {
     const d = parseISO(r.d);
     return {
       date: d, ym: ymOf(d), day: d ? d.getDate() : 0, code: r.c, colis: r.k || 0,
@@ -109,6 +118,7 @@ function prepareData(p) {
     return m;
   };
 
+  DATA.pending = pending;
   DATA.clients = clients; DATA.ships = ships; DATA.pays = pays; DATA.visits = visits; DATA.bal = bal;
   DATA.clientByCode = clientByCode;
   DATA.shipsBy = index(ships); DATA.paysBy = index(pays); DATA.visitsBy = index(visits);

@@ -343,7 +343,7 @@ function renderShipments() {
   const confSeries = yms.map(y => (tm[y] && tm[y].tot) ? Math.round(tm[y].yes / tm[y].tot * 100) : null);
   const heat = heatData(DATA.ships, () => 1);
 
-  let html = periodNote();
+  let html = pendingHtml() + periodNote();
   html += statRow([{ label: 'شحنات الفترة', value: fmtNum(c.n) }, { label: 'كوليات الفترة', value: fmtNum(c.k) },
     { label: 'متوسط الكوليات للشحنة', value: c.n ? (c.k / c.n).toFixed(1) : '—' }]);
 
@@ -362,6 +362,7 @@ function renderShipments() {
     reg.length ? chartBox('shReg', barHeight(reg.length), 'توزيع الشحنات حسب المناطق') : '<h3 class="section-title">توزيع الشحنات حسب المناطق</h3>' + emptyNote(),
     chartBox('shHeat', Math.max(180, heat.regs.length * 36 + 40), '🔥 الشحنات: منطقة × شهر <span class="hint-text">(اضغط على خلية)</span>'));
   $('content-shipments').innerHTML = html;
+  bindClientLinks($('content-shipments'));
 
   mount('shTrend', trendOption(yms.map(ymLabel), [{ name: 'شحنات', color: '#7b4dff', data: yms.map(y => tm[y] ? tm[y].n : 0) }]), null, trendClickHandler(yms));
   if (pct !== null) mount('shConf', trendOption(yms.map(ymLabel), [{ name: 'نسبة التأكيد', color: '#ffc107', data: confSeries }], { pct: true, yMax: 100, fmt: v => v + '%' }));
@@ -369,6 +370,31 @@ function renderShipments() {
   if (trn.length) mount('shTrn', barOption(trn, { selected: S.transport }), p => { toggleIn(S.transport, p.name); refreshAll(); });
   if (reg.length) mount('shReg', barOption(reg, { selected: S.regions }), p => { toggleIn(S.regions, p.name); refreshAll(); });
   mount('shHeat', heatmapOption(heat.regs, heat.yms.map(ymLabel), heat.matrix, heat.max, fmtNum, S.regions), heatClickHandler(heat));
+}
+
+/** 🏭 الديبو: شحنات بلا تاريخ في GLOBAL — محضّرة تنتظر الإرسال / قيد التحضير (حسب فلتر المنطقة فقط) */
+function pendingHtml() {
+  const all = (DATA.pending || []).filter(r => !S.regions.size || S.regions.has(r.region));
+  if (!all.length) return '';
+  const depot = all.filter(r => r.status === 'depot'), prep = all.filter(r => r.status === 'prep');
+  const byReg = {};
+  all.forEach(r => { byReg[r.region] = (byReg[r.region] || 0) + 1; });
+  const regs = Object.keys(byReg).sort((a, b) => byReg[b] - byReg[a])
+    .map(r => esc(r) + ' <b>' + byReg[r] + '</b>').join(' · ');
+  const item = r => {
+    const sub = [r.region, r.wilaya, r.transport].filter(Boolean).join(' · ') + (r.row ? ' · سطر ' + r.row : '');
+    const val = r.status === 'depot' ? fmtNum(r.colis) + ' طرد' : '⏳';
+    return '<button class="ranked-item' + (r.code ? ' clickable" data-client="' + esc(r.code) : '') + '"><span class="rank-name">' +
+      esc(r.name || r.code || '—') + ' <span class="rank-sub">' + esc(sub) + '</span></span><span class="rank-value">' + val + '</span></button>';
+  };
+  const box = (title, rows, empty) => '<div class="action-card"><h4>' + title + ' <span class="rank-sub">(' + rows.length + ')</span></h4>' +
+    (rows.length ? '<div class="ranked-list">' + rows.map(item).join('') + '</div>' : '<p class="muted">' + empty + '</p>') + '</div>';
+  const kDepot = depot.reduce((t, r) => t + r.colis, 0);
+  return '<h3 class="section-title">🏭 في الديبو الآن <span class="hint-text">(لم تُرسل بعد — خارج إحصاءات الفترة)</span></h3>' +
+    statRow([{ label: '📦 محضّرة تنتظر الإرسال', value: fmtNum(depot.length) }, { label: 'طرودها', value: fmtNum(kDepot) },
+      { label: '🛠️ قيد التحضير', value: fmtNum(prep.length) }]) +
+    '<p class="muted">' + regs + '</p>' +
+    grid2(box('📦 محضّرة تنتظر الإرسال', depot, 'لا شيء في الديبو'), box('🛠️ قيد التحضير', prep, 'لا شيء قيد التحضير'));
 }
 
 // ============================================================
