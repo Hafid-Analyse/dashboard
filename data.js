@@ -63,7 +63,9 @@ function prepareData(p) {
   clients.forEach(c => { clientByCode[c.code] = c; });
   const regOf = code => (clientByCode[code] ? clientByCode[code].region : '');
 
-  const ships = (p.shipments || []).map(r => {
+  // أسطر GLOBAL الفارغة المجهّزة مسبقاً بالصيغ (بلا زبون ولا طرود ولا ناقل ولا تأكيد ولا ملاحظة) ليست شحنات
+  const isRealShipment = r => !!(r.c || r.k || r.t || r.p || r.m);
+  const ships = (p.shipments || []).filter(isRealShipment).map(r => {
     const d = parseISO(r.d);
     return {
       date: d, ym: ymOf(d), day: d ? d.getDate() : 0, code: r.c, colis: r.k || 0,
